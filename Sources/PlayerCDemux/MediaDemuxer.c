@@ -285,8 +285,9 @@ int media_get_chapter(MediaDemuxer *d, int index,
     if (index < 0 || index >= (int)d->fmt_ctx->nb_chapters) return MEDIA_RESULT_ERROR;
 
     AVChapter *ch = d->fmt_ctx->chapters[index];
-    /* Chapter start_time is in AV_TIME_BASE units (microseconds). */
-    *start_ms = ch->start * 1000 / AV_TIME_BASE;
+    /* Chapter start is in the chapter's own time base (Matroska: nanoseconds, MP4: the movie's timescale), not
+       AV_TIME_BASE: reading it as microseconds put every MKV chapter 1000 times too late. */
+    *start_ms = av_rescale_q(ch->start, ch->time_base, (AVRational){1, 1000});
 
     AVDictionaryEntry *e = av_dict_get(ch->metadata, "title", NULL, 0);
     snprintf(title, title_size, "%s", (e && e->value) ? e->value : "");
