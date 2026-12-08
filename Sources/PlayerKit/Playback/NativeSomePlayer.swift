@@ -286,6 +286,13 @@ import PlayerCDemux
   /// timeline." While playing the 5 Hz poll corrects `position` next tick.
   private func issueSeek(to seconds: Double, exact: Bool = true) {
     let clamped = duration > 0 ? min(max(seconds, 0), duration) : max(seconds, 0)
+    // Waiting for a download to grow, the pipeline is stopped: the seek moves the point the retry resumes from (a
+    // scrub that ran past the downloaded part used to be dropped, and playback carried on where the data ended).
+    if isWaitingForFileUpdate {
+      waitingResumePosition = clamped
+      position = clamped
+      return
+    }
     controller.seek(to: clamped, exact: exact)
     if !isPlaying, duration > 0, clamped != position { position = clamped }
   }
@@ -572,6 +579,8 @@ import PlayerCDemux
     isWaitingForFileUpdate = true
     state = .buffering
     waitingResumePosition = max(0, position)
+    // The stopped pipeline reports 0: keep the timeline where playback waits.
+    self.position = max(0, position)
     lastFileSignature = fileSignature(of: url)
     startFileUpdateTimer()
     NSLog("[Native] waiting for file update at %.3f", position)
