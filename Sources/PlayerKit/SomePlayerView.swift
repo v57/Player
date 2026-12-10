@@ -131,6 +131,14 @@ public final class MediaMetalView: NSView, VideoFrameSink {
     subtitleHalo.shadowRadius = 4
     subtitleHalo.shadowOffset = CGSize(width: 0, height: -1)
     subtitleHalo.isHidden = true
+    // No implicit animations: a text layer redraws its contents at display time, outside the transaction that
+    // layoutSubtitleLayer() disables actions in, so each new cue (and each step of a size change) cross-faded for a
+    // quarter second and showed the old and new text on top of each other.
+    let still: [String: CAAction] = [
+      "contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "hidden": NSNull(), "string": NSNull(),
+    ]
+    subtitleLayer.actions = still
+    subtitleHalo.actions = still
     subtitleHalo.addSublayer(subtitleLayer)
     // Add above the video layer.
     metalLayer.addSublayer(subtitleHalo)
